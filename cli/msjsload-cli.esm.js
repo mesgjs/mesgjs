@@ -275,11 +275,19 @@ function link (mainSpec, clientSpec, mainJsIn) {
 
 	// output(`${flags.html ? '' : '// '}<script type='importmap'>${jsImportMap}</script>\n`);
 	if (flags.html) output("<script type='module'>\n");
-	output(`import { setModMeta } from '${escJSStr(mapPath(db, 'mesgjs/runtime/mesgjs.esm.js'), { dq: false })}';\n`);
-	output(`setModMeta(${JSON.stringify(modMeta /*, null, 2*/)});\n`);
+	output(
+		`const mesgjsRuntimeURL = globalThis.mesgjsRuntimeURL = '${escJSStr(mapPath(db, 'mesgjs/runtime/mesgjs.esm.js'), { dq: false })}';\n`,
+		`const mesgjsModMeta = globalThis.mesgjsModMeta = ${JSON.stringify(modMeta)};\n`,
+		'const { setModMeta } = await import(mesgjsRuntimeURL);\n',
+		'setModMeta(mesgjsModMeta);\n'
+	);
 
 	if (mainJsIn) {
-		output('$c.fwait("@loaded").then(() => {\n', mainJsIn, '\n});\n');
+		output(
+			'globalThis.$c.fwait("@loaded").then(() => {\n',
+			mainJsIn,
+			'\n});\n'
+		);
 	}
 
 	if (flags.html) output(`</script>`);
